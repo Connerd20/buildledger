@@ -9,6 +9,7 @@ insert into app_users (username, role) values ('dana', 'DIRECTOR');
 
 insert into projects (name, original_budget) values ('Lakeside Warehouse', 500000);
 insert into projects (name, original_budget) values ('Elm Street Clinic', 250000);
+insert into projects (name, original_budget) values ('McDonalds Franchise', 100000);
 
 insert into change_orders (project_id, requested_by, description, amount, status)
 select p.id, u.id, 'Extend loading dock', 12000, 'APPROVED'
