@@ -19,14 +19,13 @@ grant select on buildledger_owner.change_orders to buildledger_app;
 grant select on buildledger_owner.change_order_history to buildledger_app;
 grant select on buildledger_owner.project_budgets to buildledger_app;
 
--- Only these columns. The app can't set or change a status directly, so it
+-- Only these columns. The app can't set a status or update an order directly, so it
 -- can't skip the approval rules.
 grant insert (name, original_budget) on buildledger_owner.projects to buildledger_app;
 grant insert (project_id, requested_by, description, amount)
   on buildledger_owner.change_orders to buildledger_app;
-grant update (description, amount) on buildledger_owner.change_orders to buildledger_app;
 
--- The one way to change a status.
+-- The one way to edit an order or change its status.
 grant execute on buildledger_owner.change_order_workflow to buildledger_app;
 
 grant create session to buildledger_app;

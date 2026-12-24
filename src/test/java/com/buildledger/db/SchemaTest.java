@@ -92,15 +92,9 @@ class SchemaTest {
     }
 
     @Test
-    void appCanEditDescriptionAndAmount() throws SQLException {
-        addChangeOrder("5000");
-
-        try (var update = db.createStatement()) {
-            assertEquals(1, update.executeUpdate("""
-                    update change_orders set description = 'Edited', amount = 6000
-                    where description = 'Schema test order'
-                    """));
-        }
+    void appCannotEditAnOrderDirectly() {
+        assertFailsWith(NO_PERMISSION, () -> run("update change_orders set description = 'Edited'"));
+        assertFailsWith(NO_PERMISSION, () -> run("update change_orders set amount = 90000"));
     }
 
     @Test

@@ -28,7 +28,8 @@ class ApprovalPackageTest {
     private static final int ORDER_NOT_FOUND = 20001;
     private static final int USER_NOT_FOUND = 20002;
     private static final int WRONG_STATUS = 20003;
-    private static final int NOT_ALLOWED = 20004;
+    private static final int OWN_ORDER = 20004;
+    private static final int OVER_LIMIT = 20005;
 
     // Oracle's own error number
     private static final int DEADLOCK = 60;
@@ -103,6 +104,52 @@ class ApprovalPackageTest {
         assertRefused(WRONG_STATUS, order, () -> call(db, action, order, "dana"));
     }
 
+    // --- Editing ---
+
+    @Test
+    void draftCanBeEdited() throws SQLException {
+        long order = draft("maria", "9000");
+
+        edit(db, order, "maria", "Bigger dock", "90000");
+
+        assertEquals("Bigger dock 90000 DRAFT", detailsOf(order));
+        assertEquals(List.of(), historyOf(order));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"SUBMITTED", "APPROVED", "REJECTED"})
+    void onlyDraftsCanBeEdited(String status) throws SQLException {
+        long order = orderWithStatus(status);
+
+        assertRefused(WRONG_STATUS, order, () -> edit(db, order, "maria", "Changed", "90000"));
+    }
+
+    @Test
+    void editingNeedsARealOrderAndUser() throws SQLException {
+        long order = draft("maria", "100");
+
+        assertFailsWith(ORDER_NOT_FOUND, () -> edit(db, -1, "maria", "Changed", "200"));
+        assertRefused(USER_NOT_FOUND, order, () -> edit(db, order, "nobody", "Changed", "200"));
+    }
+
+    @Test
+    void editThatArrivesDuringASubmitIsRefused() throws Exception {
+        long order = draft("maria", "9000");
+        db.commit();
+
+        try (Connection otherDb = TestDatabase.connect()) {
+            call(db, "submit", order, "maria");
+            var edit = errorFrom(() -> edit(otherDb, order, "maria", "Changed", "90000"));
+            assertThrows(TimeoutException.class, () -> edit.get(1, TimeUnit.SECONDS));
+
+            db.commit();
+
+            assertEquals(WRONG_STATUS, edit.get(10, TimeUnit.SECONDS));
+            otherDb.rollback();
+        }
+        assertEquals("Approval test 9000 SUBMITTED", detailsOf(order));
+    }
+
     // --- Approval limits ---
 
     @ParameterizedTest
@@ -120,7 +167,7 @@ class ApprovalPackageTest {
     void projectManagerCannotApproveAboveTheLimit(String amount) throws SQLException {
         long order = submitted("maria", amount);
 
-        assertRefused(NOT_ALLOWED, order, () -> call(db, "approve", order, "sam"));
+        assertRefused(OVER_LIMIT, order, () -> call(db, "approve", order, "sam"));
     }
 
     @Test
@@ -148,7 +195,7 @@ class ApprovalPackageTest {
     void nobodyCanDecideTheirOwnOrder(String user, String action) throws SQLException {
         long order = submitted(user, "100");
 
-        assertRefused(NOT_ALLOWED, order, () -> call(db, action, order, user));
+        assertRefused(OWN_ORDER, order, () -> call(db, action, order, user));
     }
 
     // --- Things that don't exist ---
@@ -205,14 +252,7 @@ class ApprovalPackageTest {
             call(db, "approve", order, "sam");
 
             // sam hasn't committed yet, so dana's approval has to wait.
-            var danaResult = CompletableFuture.supplyAsync(() -> {
-                try {
-                    call(danaDb, "approve", order, "dana");
-                    return 0;
-                } catch (SQLException e) {
-                    return e.getErrorCode();
-                }
-            });
+            var danaResult = errorFrom(() -> call(danaDb, "approve", order, "dana"));
             assertThrows(TimeoutException.class, () -> danaResult.get(1, TimeUnit.SECONDS));
 
             db.commit();
@@ -226,7 +266,7 @@ class ApprovalPackageTest {
 
     // --- Helpers ---
 
-    /** Two tests must commit, so every test gets its own project, not a demo one. */
+    /** Some tests must commit, so every test gets its own project, not a demo one. */
     private long newProject() throws SQLException {
         try (var insert = db.prepareStatement(
                 "insert into projects (name, original_budget) values ('Approval tests', 100000)",
@@ -294,6 +334,43 @@ class ApprovalPackageTest {
         }
     }
 
+    private static void edit(Connection connection, long order, String user,
+            String description, String amount) throws SQLException {
+        try (var procedure = connection.prepareCall(
+                "{call change_order_workflow.edit_draft(?, ?, ?, ?)}")) {
+            procedure.setLong(1, order);
+            procedure.setString(2, user);
+            procedure.setString(3, description);
+            procedure.setBigDecimal(4, new BigDecimal(amount));
+            procedure.execute();
+        }
+    }
+
+    /** Runs the action in the background and gives its Oracle error number, or 0. */
+    private static CompletableFuture<Integer> errorFrom(Executable action) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                action.execute();
+                return 0;
+            } catch (SQLException e) {
+                return e.getErrorCode();
+            } catch (Throwable e) {
+                throw new CompletionException(e);
+            }
+        });
+    }
+
+    private String detailsOf(long order) throws SQLException {
+        try (var query = db.prepareStatement(
+                "select description || ' ' || amount || ' ' || status from change_orders where id = ?")) {
+            query.setLong(1, order);
+            try (var rows = query.executeQuery()) {
+                rows.next();
+                return rows.getString(1);
+            }
+        }
+    }
+
     private String statusOf(long order) throws SQLException {
         try (var query = db.prepareStatement("select status from change_orders where id = ?")) {
             query.setLong(1, order);
@@ -334,12 +411,12 @@ class ApprovalPackageTest {
 
     /** The action must fail with this error and leave the order and history untouched. */
     private void assertRefused(int error, long order, Executable action) throws SQLException {
-        String status = statusOf(order);
+        String details = detailsOf(order);
         List<String> history = historyOf(order);
 
         assertFailsWith(error, action);
 
-        assertEquals(status, statusOf(order));
+        assertEquals(details, detailsOf(order));
         assertEquals(history, historyOf(order));
     }
 

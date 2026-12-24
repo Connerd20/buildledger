@@ -1,6 +1,6 @@
--- The only code allowed to change a change order's status.
+-- The only code allowed to edit a change order or change its status.
 -- It runs with the owner's permissions, so the app can call it without being
--- able to change a status itself.
+-- able to change those things itself.
 --
 -- Nothing here commits. The caller commits, or rolls back to undo everything.
 --
@@ -8,12 +8,20 @@
 --   -20001  change order not found
 --   -20002  user not found
 --   -20003  not possible from the current status
---   -20004  this person isn't allowed to do this
+--   -20004  it's this person's own order
+--   -20005  the amount is above this person's limit
 whenever sqlerror exit failure rollback
 alter session set container = FREEPDB1;
 alter session set current_schema = buildledger_owner;
 
 create or replace package change_order_workflow as
+
+  procedure edit_draft(
+    p_order_id    in number,
+    p_username    in varchar2,
+    p_description in varchar2,
+    p_amount      in number
+  );
 
   procedure submit(p_order_id in number, p_username in varchar2);
 
@@ -69,7 +77,7 @@ create or replace package body change_order_workflow as
   procedure require_limit(p_order in change_orders%rowtype, p_user in app_users%rowtype) is
   begin
     if p_user.role <> 'DIRECTOR' and abs(p_order.amount) > c_project_manager_limit then
-      raise_application_error(-20004, 'Amount is above your approval limit');
+      raise_application_error(-20005, 'Amount is above your approval limit');
     end if;
   end require_limit;
 
@@ -84,6 +92,22 @@ create or replace package body change_order_workflow as
     insert into change_order_history (change_order_id, from_status, to_status, changed_by)
     values (p_order.id, p_order.status, p_new_status, p_user.id);
   end change_status;
+
+  procedure edit_draft(
+    p_order_id    in number,
+    p_username    in varchar2,
+    p_description in varchar2,
+    p_amount      in number
+  ) is
+    l_user  app_users%rowtype := find_user(p_username);
+    l_order change_orders%rowtype := lock_order(p_order_id);
+  begin
+    require_status(l_order, 'DRAFT');
+
+    update change_orders
+    set description = p_description, amount = p_amount
+    where id = l_order.id;
+  end edit_draft;
 
   procedure submit(p_order_id in number, p_username in varchar2) is
     l_user  app_users%rowtype := find_user(p_username);
