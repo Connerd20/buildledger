@@ -1,0 +1,10 @@
+# Secrets
+.env
+
+# Build output
+target/
+
+# Editors
+.idea/
+.vscode/
+*.iml
