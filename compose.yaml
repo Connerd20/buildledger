@@ -1,0 +1,40 @@
+name: buildledger
+
+services:
+  db:
+    image: gvenzl/oracle-free:23.26.4-slim-faststart
+    environment:
+      # Nobody needs the admin password, so let the image generate one.
+      ORACLE_RANDOM_PASSWORD: "yes"
+      BUILDLEDGER_DB_PASSWORD: ${BUILDLEDGER_DB_PASSWORD:?Copy .env.example to .env first}
+    ports:
+      # 127.0.0.1 means only this computer can connect.
+      - "127.0.0.1:1521:1521"
+    volumes:
+      # Runs in name order the first time the database starts.
+      - ./db/init:/container-entrypoint-initdb.d:ro
+    healthcheck:
+      # The app user can only log in once every setup script has finished.
+      test: ["CMD-SHELL", "echo 'select 1 from dual;' | sqlplus -L -s buildledger_app/$$BUILDLEDGER_DB_PASSWORD@//localhost/FREEPDB1"]
+      interval: 5s
+      timeout: 10s
+      retries: 36
+
+  # Runs the tests, so Java and Maven don't have to be installed.
+  test:
+    image: maven:3.10.3-eclipse-temurin-25
+    profiles: ["test"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      BUILDLEDGER_DB_URL: jdbc:oracle:thin:@//db:1521/FREEPDB1
+      BUILDLEDGER_DB_PASSWORD: ${BUILDLEDGER_DB_PASSWORD:?Copy .env.example to .env first}
+    working_dir: /app
+    volumes:
+      - .:/app
+      - maven-cache:/root/.m2
+    command: mvn -B -ntp verify
+
+volumes:
+  maven-cache:
