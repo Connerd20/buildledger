@@ -26,6 +26,9 @@ grant insert (project_id, requested_by, description, amount)
   on buildledger_owner.change_orders to buildledger_app;
 grant update (description, amount) on buildledger_owner.change_orders to buildledger_app;
 
+-- The one way to change a status.
+grant execute on buildledger_owner.change_order_workflow to buildledger_app;
+
 grant create session to buildledger_app;
 exit
 SQL

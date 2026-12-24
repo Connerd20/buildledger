@@ -60,7 +60,7 @@ Ask before adding or changing a rule.
 - Jersey resources: HTTP only. Read the request, call a service, return a response.
 - Services: input checks and coordination.
 - Repositories: all JDBC and SQL.
-- PL/SQL package: approve and reject. It is the single authority on status, role
+- PL/SQL package: submit, approve and reject. It is the single authority on status, role
   limits, self-approval and history, and it locks the row. Don't copy these rules
   into Java.
 
