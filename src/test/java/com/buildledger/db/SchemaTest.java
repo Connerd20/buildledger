@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,12 +25,7 @@ class SchemaTest {
 
     @BeforeEach
     void connect() throws SQLException {
-        db = DriverManager.getConnection(
-                System.getenv("BUILDLEDGER_DB_URL"),
-                "buildledger_app",
-                System.getenv("BUILDLEDGER_DB_PASSWORD"));
-        db.setAutoCommit(false);
-        run("alter session set current_schema = buildledger_owner");
+        db = TestDatabase.connect();
     }
 
     @AfterEach
