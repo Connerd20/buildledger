@@ -42,7 +42,8 @@ Ask before adding any other dependency.
 - A change order belongs to one project and has a description, an amount and a status.
 - Allowed status changes: `DRAFT` -> `SUBMITTED` -> `APPROVED` or `REJECTED`.
   Nothing else is allowed.
-- Only drafts can be edited.
+- Only drafts can be edited, and only by the person who created them.
+- Only that person can submit the draft.
 - Approval limits by role:
   - `PROJECT_MANAGER`: up to and including $10,000
   - `DIRECTOR`: any amount

@@ -151,6 +151,8 @@ public class ChangeOrderRepository {
                         "You can't approve or reject your own change order");
                 case 20005 -> new RequestException(Reason.NOT_ALLOWED,
                         "The amount is above your approval limit");
+                case 20006 -> new RequestException(Reason.NOT_ALLOWED,
+                        "Only the person who created this change order can edit or submit it");
                 default -> throw e;
             };
         }

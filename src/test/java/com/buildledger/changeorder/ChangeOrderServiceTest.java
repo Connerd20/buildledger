@@ -89,6 +89,16 @@ class ChangeOrderServiceTest {
     }
 
     @Test
+    void someoneElsesDraftCannotBeEditedOrSubmitted() {
+        long id = draft("5000");
+        String message = "Only the person who created this change order can edit or submit it";
+
+        assertRefused(Reason.NOT_ALLOWED, message,
+                () -> service.editDraft(id, "sam", "Changed", new BigDecimal("9000")));
+        assertRefused(Reason.NOT_ALLOWED, message, () -> service.submit(id, "sam"));
+    }
+
+    @Test
     void refusedApprovalsExplainWhy() {
         long id = draft("10000.01");
         assertRefused(Reason.WRONG_STATUS, "The change order's current status doesn't allow this",

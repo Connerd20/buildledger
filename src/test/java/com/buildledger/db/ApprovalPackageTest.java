@@ -30,6 +30,7 @@ class ApprovalPackageTest {
     private static final int WRONG_STATUS = 20003;
     private static final int OWN_ORDER = 20004;
     private static final int OVER_LIMIT = 20005;
+    private static final int NOT_OWN_DRAFT = 20006;
 
     // Oracle's own error number
     private static final int DEADLOCK = 60;
@@ -122,6 +123,15 @@ class ApprovalPackageTest {
         long order = orderWithStatus(status);
 
         assertRefused(WRONG_STATUS, order, () -> edit(db, order, "maria", "Changed", "90000"));
+    }
+
+    @ParameterizedTest(name = "{0} cannot edit or submit maria's draft")
+    @CsvSource({"sam", "dana"})
+    void onlyTheRequesterCanEditOrSubmitADraft(String user) throws SQLException {
+        long order = draft("maria", "9000");
+
+        assertRefused(NOT_OWN_DRAFT, order, () -> edit(db, order, user, "Changed", "10000"));
+        assertRefused(NOT_OWN_DRAFT, order, () -> call(db, "submit", order, user));
     }
 
     @Test

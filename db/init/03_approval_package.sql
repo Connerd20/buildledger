@@ -10,6 +10,7 @@
 --   -20003  not possible from the current status
 --   -20004  it's this person's own order
 --   -20005  the amount is above this person's limit
+--   -20006  it's someone else's draft
 whenever sqlerror exit failure rollback
 alter session set container = FREEPDB1;
 alter session set current_schema = buildledger_owner;
@@ -66,6 +67,14 @@ create or replace package body change_order_workflow as
     end if;
   end require_status;
 
+  -- Otherwise someone could rewrite a colleague's draft and then approve it.
+  procedure require_own_order(p_order in change_orders%rowtype, p_user in app_users%rowtype) is
+  begin
+    if p_order.requested_by <> p_user.id then
+      raise_application_error(-20006, 'Only the requester can edit or submit a change order');
+    end if;
+  end require_own_order;
+
   procedure forbid_own_order(p_order in change_orders%rowtype, p_user in app_users%rowtype) is
   begin
     if p_order.requested_by = p_user.id then
@@ -103,6 +112,7 @@ create or replace package body change_order_workflow as
     l_order change_orders%rowtype := lock_order(p_order_id);
   begin
     require_status(l_order, 'DRAFT');
+    require_own_order(l_order, l_user);
 
     update change_orders
     set description = p_description, amount = p_amount
@@ -114,6 +124,7 @@ create or replace package body change_order_workflow as
     l_order change_orders%rowtype := lock_order(p_order_id);
   begin
     require_status(l_order, 'DRAFT');
+    require_own_order(l_order, l_user);
     change_status(l_order, l_user, 'SUBMITTED');
   end submit;
 
