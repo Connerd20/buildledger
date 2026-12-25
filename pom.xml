@@ -12,9 +12,33 @@
   <properties>
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <jersey.version>4.0.3</jersey.version>
   </properties>
 
   <dependencies>
+    <!-- Web endpoints, running on Java's built-in web server -->
+    <dependency>
+      <groupId>org.glassfish.jersey.containers</groupId>
+      <artifactId>jersey-container-jdk-http</artifactId>
+      <version>${jersey.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.glassfish.jersey.inject</groupId>
+      <artifactId>jersey-hk2</artifactId>
+      <version>${jersey.version}</version>
+    </dependency>
+    <!-- Converts between JSON and Java. The second one adds dates; its version
+         must match the Jackson version Jersey uses. -->
+    <dependency>
+      <groupId>org.glassfish.jersey.media</groupId>
+      <artifactId>jersey-media-json-jackson</artifactId>
+      <version>${jersey.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.datatype</groupId>
+      <artifactId>jackson-datatype-jsr310</artifactId>
+      <version>2.22.3</version>
+    </dependency>
     <!-- Lets Java talk to Oracle -->
     <dependency>
       <groupId>com.oracle.database.jdbc</groupId>
@@ -30,6 +54,7 @@
   </dependencies>
 
   <build>
+    <finalName>buildledger</finalName>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -44,6 +69,12 @@
           <!-- Stop a stuck test run instead of waiting forever -->
           <forkedProcessTimeoutInSeconds>120</forkedProcessTimeoutInSeconds>
         </configuration>
+      </plugin>
+      <!-- The Dockerfile uses this to collect the libraries the API needs -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.11.0</version>
       </plugin>
     </plugins>
   </build>
