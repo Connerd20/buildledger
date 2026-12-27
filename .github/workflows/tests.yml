@@ -45,3 +45,14 @@ jobs:
 
       - name: Check the API documentation for mistakes
         run: docker run --rm -v "$PWD:/spec:ro" redocly/cli:2.99.0 lint docs/openapi.yaml
+
+  libraries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the Java libraries for known security problems
+        run: docker run --rm -v "$PWD:/src:ro" ghcr.io/google/osv-scanner:v2.8.1 scan source -L /src/pom.xml
