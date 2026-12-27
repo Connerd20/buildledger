@@ -1,0 +1,23 @@
+# Opens a pull request when something this project uses has a newer version.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # These have to stay on matching versions.
+      jersey-and-jackson:
+        patterns: ["org.glassfish.jersey*", "com.fasterxml.jackson*"]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

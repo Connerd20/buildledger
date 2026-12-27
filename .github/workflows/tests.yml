@@ -1,0 +1,47 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# The checks only need to read the code.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Pinned to an exact version, so it can't be swapped for something else.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create a throwaway database password
+        run: echo "BUILDLEDGER_DB_PASSWORD=Ci$(openssl rand -hex 12)" > .env
+
+      - name: Run the tests against real Oracle
+        run: docker compose run --rm test
+
+      - name: Check the API starts and responds
+        run: |
+          docker compose up -d --build api
+          curl --fail --silent --show-error --retry 15 --retry-delay 2 --retry-all-errors \
+            http://localhost:8080/projects/1
+
+      - name: Show the logs if something failed
+        if: failure()
+        run: docker compose logs
+
+  documentation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the API documentation for mistakes
+        run: docker run --rm -v "$PWD:/spec:ro" redocly/cli:2.99.0 lint docs/openapi.yaml
