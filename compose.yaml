@@ -34,6 +34,18 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
 
+  # A readable page of every endpoint: http://localhost:8081
+  docs:
+    image: swaggerapi/swagger-ui:v5.36.0
+    environment:
+      SWAGGER_JSON: /docs/openapi.yaml
+      # Reading only. Send real requests to the API itself.
+      SUPPORTED_SUBMIT_METHODS: "[]"
+    volumes:
+      - ./docs:/docs:ro
+    ports:
+      - "127.0.0.1:8081:8080"
+
   # Runs the tests, so Java and Maven don't have to be installed.
   test:
     image: maven:3.10.3-eclipse-temurin-25

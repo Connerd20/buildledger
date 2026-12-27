@@ -1,0 +1,9 @@
+# Settings for the tool that checks docs/openapi.yaml for mistakes
+extends:
+  - recommended
+rules:
+  # This API only ever runs on your own computer.
+  no-server-example.com: off
+  info-license: off
+  # Listing projects has nothing the caller can get wrong.
+  operation-4xx-response: off
