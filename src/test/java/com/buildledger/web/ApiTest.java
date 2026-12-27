@@ -127,7 +127,7 @@ class ApiTest {
                 send("POST", order + "/approve", "maria", null));
         assertError(403, "The amount is above your approval limit",
                 send("POST", order + "/approve", "sam", null));
-        assertError(403, "Unknown user", send("POST", order + "/approve", "nobody", null));
+        assertError(403, "We don't recognize that user", send("POST", order + "/approve", "nobody", null));
     }
 
     @Test

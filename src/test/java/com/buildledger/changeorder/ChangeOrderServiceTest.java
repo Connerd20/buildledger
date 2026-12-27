@@ -109,7 +109,7 @@ class ChangeOrderServiceTest {
                 () -> service.approve(id, "maria"));
         assertRefused(Reason.NOT_ALLOWED, "The amount is above your approval limit",
                 () -> service.approve(id, "sam"));
-        assertRefused(Reason.NOT_ALLOWED, "Unknown user", () -> service.approve(id, "nobody"));
+        assertRefused(Reason.NOT_ALLOWED, "We don't recognize that user", () -> service.approve(id, "nobody"));
 
         assertEquals(Status.SUBMITTED, service.get(id).status());
     }
@@ -122,7 +122,7 @@ class ChangeOrderServiceTest {
                 () -> service.create(project, "maria", "New door", new BigDecimal("0.00")));
         assertRefused(Reason.INVALID_INPUT, "amount can have at most 2 decimal places",
                 () -> service.editDraft(1, "maria", "New door", new BigDecimal("0.001")));
-        assertRefused(Reason.NOT_ALLOWED, "Unknown user",
+        assertRefused(Reason.NOT_ALLOWED, "We don't recognize that user",
                 () -> service.create(project, "nobody", "New door", BigDecimal.TEN));
     }
 
@@ -133,7 +133,7 @@ class ChangeOrderServiceTest {
         ChangeOrder order = service.create(project, "maria", text, BigDecimal.TEN);
 
         assertEquals(text, service.get(order.id()).description());
-        assertRefused(Reason.NOT_ALLOWED, "Unknown user",
+        assertRefused(Reason.NOT_ALLOWED, "We don't recognize that user",
                 () -> service.create(project, "' or '1'='1", "New door", BigDecimal.TEN));
     }
 

@@ -144,7 +144,7 @@ public class ChangeOrderRepository {
         } catch (SQLException e) {
             throw switch (e.getErrorCode()) {
                 case 20001 -> new RequestException(Reason.NOT_FOUND, "Change order not found");
-                case 20002 -> new RequestException(Reason.NOT_ALLOWED, "Unknown user");
+                case 20002 -> new RequestException(Reason.NOT_ALLOWED, "We don't recognize that user");
                 case 20003 -> new RequestException(Reason.WRONG_STATUS,
                         "The change order's current status doesn't allow this");
                 case 20004 -> new RequestException(Reason.NOT_ALLOWED,

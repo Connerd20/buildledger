@@ -36,7 +36,7 @@ public class ChangeOrderService {
         return database.inTransaction(connection -> {
             requireProject(connection, projectId);
             long userId = orders.findUserId(connection, username).orElseThrow(
-                    () -> new RequestException(Reason.NOT_ALLOWED, "Unknown user"));
+                    () -> new RequestException(Reason.NOT_ALLOWED, "We don't recognize that user"));
             long id = orders.insert(connection, projectId, userId, checkedDescription, checkedAmount);
             return requireOrder(connection, id);
         });
