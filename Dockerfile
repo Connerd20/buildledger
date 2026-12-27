@@ -6,8 +6,11 @@ RUN mvn -B -ntp dependency:copy-dependencies -DincludeScope=runtime -DoutputDire
 COPY src/main src/main
 RUN mvn -B -ntp package -Dmaven.test.skip=true
 
-# Step 2: keep only what's needed to run it.
-FROM eclipse-temurin:25-jre-noble
+# Step 2: keep only what's needed to run it. Alpine is a very small Linux, so there is
+# less in the image that could have security problems.
+FROM eclipse-temurin:25-jre-alpine
+# Install security fixes released since that image was made.
+RUN apk upgrade --no-cache
 WORKDIR /app
 COPY --from=build /build/lib lib
 COPY --from=build /build/target/buildledger.jar .
