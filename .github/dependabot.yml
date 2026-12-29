@@ -7,16 +7,33 @@ updates:
       interval: weekly
     groups:
       # These have to stay on matching versions.
-      jersey-and-jackson:
-        patterns: ["org.glassfish.jersey*", "com.fasterxml.jackson*"]
+      jersey:
+        patterns: ["org.glassfish.jersey*"]
+    ignore:
+      # Has to match the Jackson version Jersey uses, so update it by hand with Jersey.
+      # Listing the update types keeps security fixes coming.
+      - dependency-name: "com.fasterxml.jackson*"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # The project stays on Java 25. This image's name includes the Java version, so
+      # update it by hand.
+      - dependency-name: maven
+      - dependency-name: eclipse-temurin
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Same reason as above
+      - dependency-name: maven
   - package-ecosystem: github-actions
     directory: /
     schedule:
