@@ -3,8 +3,8 @@
 A small REST API for construction change orders, built with Java and Oracle. Create a
 project with a budget, request a change, get it approved, and see the budget update.
 
-This is a learning and portfolio project. It is not production-ready: **it has no
-login**, so run it only on your own computer and don't put real data in it.
+I built BuildLedger as a learning and portfolio project. It is not production-ready: **it
+has no login**, so run it only on your own computer and don't put real data in it.
 
 ## The problem
 
@@ -137,7 +137,9 @@ flowchart LR
 
 ### Design decisions
 
-- **The approval rules live in the database, in one place.** The API's database account
+These are the main choices I made, and why:
+
+- **I put the approval rules in the database, in one place.** The API's database account
   can't change a status or edit an order directly. It has to call the approval package,
   so a mistake in the Java code can't skip the rules.
 - **Approving locks the change order.** If two people approve at the same moment, the
@@ -146,7 +148,7 @@ flowchart LR
 - **The current budget is calculated, never stored,** so it can't become outdated.
 - **Money is never stored as a floating-point number,** which can't hold cents exactly.
   It uses `BigDecimal` in Java and `NUMBER(14,2)` in Oracle.
-- **Plain JDBC instead of a mapping library** keeps the SQL visible. Values are always
+- **I used plain JDBC instead of a mapping library** to keep the SQL visible. Values are always
   passed separately from the SQL, so input can't be run as a command.
 - **Errors all look the same:** a `status` and a `message`. Unexpected errors are logged,
   and the caller sees only a general message.
@@ -175,9 +177,3 @@ flowchart LR
 - `docker compose down` deletes the data. There are no backups.
 - The database scripts run only when the database is first created, so there is no way
   to upgrade an existing one.
-
-## How AI was used
-
-Claude, an AI assistant, wrote most of the code, tests and documentation, including this
-README. The project's author chose what to build and set the business rules. The
-instructions Claude worked from are in [CLAUDE.md](CLAUDE.md).

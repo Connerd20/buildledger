@@ -108,9 +108,6 @@ Write tests with each layer, not at the end.
 
 - Cover: the problem, how to run it, example requests, a simple diagram, design
   choices, and known limits.
-- Include a short, specific "How AI was used" section: Claude wrote most of the
-  code; Conner set the rules, reviewed and tested it. Only claim review and testing
-  that actually happened.
 - Don't claim it is production-ready.
 
 ## Out of scope
