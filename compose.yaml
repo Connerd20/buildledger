@@ -48,7 +48,7 @@ services:
 
   # Runs the tests, so Java and Maven don't have to be installed.
   test:
-    image: maven:3.10.3-eclipse-temurin-25
+    image: maven:3-eclipse-temurin-27
     profiles: ["test"]
     depends_on:
       db:
