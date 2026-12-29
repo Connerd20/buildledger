@@ -42,7 +42,8 @@ Ask before adding any other dependency.
 - A change order belongs to one project and has a description, an amount and a status.
 - Allowed status changes: `DRAFT` -> `SUBMITTED` -> `APPROVED` or `REJECTED`.
   Nothing else is allowed.
-- Only drafts can be edited.
+- Only drafts can be edited, and only by the person who created them.
+- Only that person can submit the draft.
 - Approval limits by role:
   - `PROJECT_MANAGER`: up to and including $10,000
   - `DIRECTOR`: any amount
@@ -60,7 +61,7 @@ Ask before adding or changing a rule.
 - Jersey resources: HTTP only. Read the request, call a service, return a response.
 - Services: input checks and coordination.
 - Repositories: all JDBC and SQL.
-- PL/SQL package: approve and reject. It is the single authority on status, role
+- PL/SQL package: edit drafts, submit, approve and reject. It is the single authority on status, role
   limits, self-approval and history, and it locks the row. Don't copy these rules
   into Java.
 
@@ -107,9 +108,6 @@ Write tests with each layer, not at the end.
 
 - Cover: the problem, how to run it, example requests, a simple diagram, design
   choices, and known limits.
-- Include a short, specific "How AI was used" section: Claude wrote most of the
-  code; Conner set the rules, reviewed and tested it. Only claim review and testing
-  that actually happened.
 - Don't claim it is production-ready.
 
 ## Out of scope

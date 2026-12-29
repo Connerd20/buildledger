@@ -1,0 +1,340 @@
+openapi: 3.1.0
+info:
+  title: BuildLedger API
+  version: 0.1.0
+  description: |
+    Tracks construction change orders: request a change to a project, get it
+    approved, and see the budget update.
+
+    **This is a demo with no login.** The `X-Demo-User` header says who is making
+    a request, and anyone can put any name in it. The demo users are:
+
+    | User | Role | Can approve |
+    |---|---|---|
+    | `maria` | Project manager | Up to $10,000 |
+    | `sam` | Project manager | Up to $10,000 |
+    | `dana` | Director | Any amount |
+
+    Nobody can approve or reject their own change order. Every error has the same
+    format: a `status` and a `message`.
+servers:
+  - url: http://localhost:8080
+security: []
+tags:
+  - name: Projects
+    description: Construction projects and their budgets
+  - name: Change orders
+    description: Requests to change a project's budget
+
+paths:
+  /projects:
+    get:
+      tags: [Projects]
+      operationId: listProjects
+      summary: List all projects
+      responses:
+        "200":
+          description: All projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Project" }
+    post:
+      tags: [Projects]
+      operationId: createProject
+      summary: Create a project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewProject" }
+      responses:
+        "201":
+          description: Created. The Location header has the new project's address.
+          headers:
+            Location: { $ref: "#/components/headers/Location" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "400": { $ref: "#/components/responses/InvalidInput" }
+
+  /projects/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      tags: [Projects]
+      operationId: getProject
+      summary: Get a project and its current budget
+      responses:
+        "200":
+          description: The project
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /projects/{id}/change-orders:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      tags: [Change orders]
+      operationId: listChangeOrders
+      summary: List a project's change orders
+      responses:
+        "200":
+          description: The project's change orders, oldest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ChangeOrder" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Change orders]
+      operationId: createChangeOrder
+      summary: Request a change
+      description: The new change order starts as a draft.
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangeOrderDetails" }
+      responses:
+        "201":
+          description: Created. The Location header has the new change order's address.
+          headers:
+            Location: { $ref: "#/components/headers/Location" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChangeOrder" }
+        "400": { $ref: "#/components/responses/InvalidInput" }
+        "403": { $ref: "#/components/responses/NotAllowed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /change-orders/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ChangeOrderId"
+    get:
+      tags: [Change orders]
+      operationId: getChangeOrder
+      summary: Get a change order
+      responses:
+        "200": { $ref: "#/components/responses/ChangeOrder" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Change orders]
+      operationId: editDraft
+      summary: Edit a draft
+      description: Only the person who created it can edit it, and only while it's a draft.
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangeOrderDetails" }
+      responses:
+        "200": { $ref: "#/components/responses/ChangeOrder" }
+        "400": { $ref: "#/components/responses/InvalidInput" }
+        "403": { $ref: "#/components/responses/NotAllowed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/WrongStatus" }
+
+  /change-orders/{id}/submit:
+    parameters:
+      - $ref: "#/components/parameters/ChangeOrderId"
+    post:
+      tags: [Change orders]
+      operationId: submitChangeOrder
+      summary: Submit a draft for approval
+      description: Only the person who created it can submit it.
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+      responses:
+        "200": { $ref: "#/components/responses/ChangeOrder" }
+        "400": { $ref: "#/components/responses/InvalidInput" }
+        "403": { $ref: "#/components/responses/NotAllowed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/WrongStatus" }
+
+  /change-orders/{id}/approve:
+    parameters:
+      - $ref: "#/components/parameters/ChangeOrderId"
+    post:
+      tags: [Change orders]
+      operationId: approveChangeOrder
+      summary: Approve a submitted change order
+      description: |
+        Adds the amount to the project's budget. If two people approve at the same
+        moment, only one succeeds and the other gets a 409.
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+      responses:
+        "200": { $ref: "#/components/responses/ChangeOrder" }
+        "400": { $ref: "#/components/responses/InvalidInput" }
+        "403": { $ref: "#/components/responses/NotAllowed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/WrongStatus" }
+
+  /change-orders/{id}/reject:
+    parameters:
+      - $ref: "#/components/parameters/ChangeOrderId"
+    post:
+      tags: [Change orders]
+      operationId: rejectChangeOrder
+      summary: Reject a submitted change order
+      description: The approval limit doesn't apply to rejecting.
+      parameters:
+        - $ref: "#/components/parameters/DemoUser"
+      responses:
+        "200": { $ref: "#/components/responses/ChangeOrder" }
+        "400": { $ref: "#/components/responses/InvalidInput" }
+        "403": { $ref: "#/components/responses/NotAllowed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/WrongStatus" }
+
+  /change-orders/{id}/history:
+    parameters:
+      - $ref: "#/components/parameters/ChangeOrderId"
+    get:
+      tags: [Change orders]
+      operationId: getHistory
+      summary: See who changed the status and when
+      responses:
+        "200":
+          description: Every status change, oldest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/HistoryEntry" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+components:
+  parameters:
+    ProjectId:
+      name: id
+      in: path
+      required: true
+      description: The project's number
+      schema: { type: integer, format: int64, examples: [1] }
+    ChangeOrderId:
+      name: id
+      in: path
+      required: true
+      description: The change order's number
+      schema: { type: integer, format: int64, examples: [1] }
+    DemoUser:
+      name: X-Demo-User
+      in: header
+      required: true
+      description: Who is making the request. This is not real security.
+      schema: { type: string, examples: [maria] }
+
+  headers:
+    Location:
+      description: The address of what was created
+      schema: { type: string, format: uri }
+
+  responses:
+    ChangeOrder:
+      description: The change order
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ChangeOrder" }
+    InvalidInput:
+      description: Something in the request is missing or wrong
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { status: 400, message: "amount can't be zero" }
+    NotAllowed:
+      description: This person can't do this
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { status: 403, message: The amount is above your approval limit }
+    NotFound:
+      description: It doesn't exist
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { status: 404, message: Change order not found }
+    WrongStatus:
+      description: The change order's current status doesn't allow this
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { status: 409, message: "The change order's current status doesn't allow this" }
+
+  schemas:
+    NewProject:
+      type: object
+      required: [name, originalBudget]
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 200, examples: [Lakeside Warehouse] }
+        originalBudget:
+          type: number
+          description: More than zero, with at most 2 decimal places
+          exclusiveMinimum: 0
+          maximum: 999999999999.99
+          examples: [500000]
+    Project:
+      type: object
+      required: [id, name, originalBudget, approvedChanges, currentBudget]
+      properties:
+        id: { type: integer, format: int64, examples: [1] }
+        name: { type: string, examples: [Lakeside Warehouse] }
+        originalBudget: { type: number, examples: [500000.00] }
+        approvedChanges:
+          type: number
+          description: The total of all approved change orders
+          examples: [12000.00]
+        currentBudget:
+          type: number
+          description: The original budget plus approved changes
+          examples: [512000.00]
+    ChangeOrderDetails:
+      type: object
+      required: [description, amount]
+      additionalProperties: false
+      properties:
+        description: { type: string, maxLength: 1000, examples: [Extend loading dock] }
+        amount:
+          type: number
+          description: Negative for a credit. Can't be zero. At most 2 decimal places.
+          minimum: -999999999999.99
+          maximum: 999999999999.99
+          examples: [5000]
+    ChangeOrder:
+      type: object
+      required: [id, projectId, requestedBy, description, amount, status, createdAt]
+      properties:
+        id: { type: integer, format: int64, examples: [3] }
+        projectId: { type: integer, format: int64, examples: [1] }
+        requestedBy: { type: string, examples: [maria] }
+        description: { type: string, examples: [Extend loading dock] }
+        amount: { type: number, examples: [5000.00] }
+        status: { $ref: "#/components/schemas/Status" }
+        createdAt: { type: string, format: date-time }
+    HistoryEntry:
+      type: object
+      required: [fromStatus, toStatus, changedBy, changedAt]
+      properties:
+        fromStatus: { $ref: "#/components/schemas/Status" }
+        toStatus: { $ref: "#/components/schemas/Status" }
+        changedBy: { type: string, examples: [maria] }
+        changedAt: { type: string, format: date-time }
+    Status:
+      type: string
+      enum: [DRAFT, SUBMITTED, APPROVED, REJECTED]
+    Error:
+      type: object
+      required: [status, message]
+      properties:
+        status: { type: integer, examples: [404] }
+        message: { type: string, examples: [Change order not found] }

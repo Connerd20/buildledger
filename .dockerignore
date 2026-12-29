@@ -1,0 +1,4 @@
+# Only these are needed to build the API. This also keeps .env out of the image.
+*
+!pom.xml
+!src
