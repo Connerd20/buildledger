@@ -1,5 +1,5 @@
 # Step 1: build the API. The tests run separately, because they need the database.
-FROM maven:3.10.3-eclipse-temurin-25 AS build
+FROM maven:3-eclipse-temurin-27 AS build
 WORKDIR /build
 COPY pom.xml .
 RUN mvn -B -ntp dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=lib
