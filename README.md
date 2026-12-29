@@ -148,8 +148,8 @@ These are the main choices I made, and why:
 - **The current budget is calculated, never stored,** so it can't become outdated.
 - **Money is never stored as a floating-point number,** which can't hold cents exactly.
   It uses `BigDecimal` in Java and `NUMBER(14,2)` in Oracle.
-- **I used plain JDBC instead of a mapping library** to keep the SQL visible. Values are always
-  passed separately from the SQL, so input can't be run as a command.
+- **I used plain JDBC instead of a mapping library** to keep the SQL visible. Values are
+  always passed separately from the SQL, so input can't be run as a command.
 - **Errors all look the same:** a `status` and a `message`. Unexpected errors are logged,
   and the caller sees only a general message.
 
